@@ -38,7 +38,7 @@ export function SponsorWizard({ variant = "compact" }: SponsorWizardProps) {
   });
 
   const amounts = sponsorType === "one-time" ? oneTimeAmounts : monthlyAmounts;
-  const currentAmount = selectedAmount ?? Number(customAmount) ?? 0;
+  const currentAmount = selectedAmount ?? Number(customAmount);
   const amountValid = currentAmount >= MIN_AMOUNT;
 
   const handleAmountSelect = (amount: number | "other") => {

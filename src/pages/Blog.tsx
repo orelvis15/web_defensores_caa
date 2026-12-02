@@ -130,6 +130,7 @@ function BlogPost() {
   const { t, language } = useLanguage();
 
   // Blog post content in both languages
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- free-form post bodies
   const blogPostsContent: Record<string, { EN: any; ES: any }> = {
     "1": {
       EN: {

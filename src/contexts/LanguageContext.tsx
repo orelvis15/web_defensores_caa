@@ -536,7 +536,7 @@ const detectLanguage = (): Language => {
   const saved = localStorage.getItem("language");
   if (saved === "EN" || saved === "ES") return saved;
   
-  const browserLang = navigator.language || (navigator as any).userLanguage;
+  const browserLang = navigator.language || (navigator as Navigator & { userLanguage?: string }).userLanguage;
   if (browserLang?.startsWith("es")) return "ES";
   return "EN";
 };

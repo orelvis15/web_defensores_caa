@@ -12,6 +12,7 @@ import { programs } from "@/config/programs";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MEMBERS_URL } from "@/config/members";
+import { BookAppointmentButton } from "@/components/appointments/BookAppointmentButton";
 import logo from "@/assets/logo.png";
 
 export function Header() {
@@ -180,6 +181,9 @@ export function Header() {
               </button>
             </div>
 
+            {/* Book an appointment (opens the three options) */}
+            <BookAppointmentButton size="sm" variant="cta" className="hidden md:inline-flex" />
+
             {/* Members portal */}
             <Button asChild variant="ghost" size="sm" className="hidden sm:flex">
               <a href={MEMBERS_URL}>
@@ -207,6 +211,9 @@ export function Header() {
         {isMobileMenuOpen && (
           <div className="xl:hidden border-t bg-background pb-4 animate-fade-in">
             <div className="flex flex-col gap-1 pt-4">
+              <div className="px-4 pb-2">
+                <BookAppointmentButton variant="cta" className="w-full" />
+              </div>
               {navLinks.map((link) => {
                 const Icon = link.icon;
 

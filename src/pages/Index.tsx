@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MEMBERS_URL } from "@/config/members";
+import { BookAppointmentButton } from "@/components/appointments/BookAppointmentButton";
 
 export default function Index() {
   const { t, language } = useLanguage();
@@ -78,7 +79,8 @@ export default function Index() {
                 </li>
               </ul>
 
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                <BookAppointmentButton variant="cta" size="lg" />
                 <Button asChild size="lg">
                   <Link to="/#programas">
                     {isSpanish ? "Ver nuestros programas" : "See our programs"}

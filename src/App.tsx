@@ -33,6 +33,7 @@ import { TransparencyList, TransparencyReport } from "./pages/Transparency";
 import Courses from "./pages/Courses";
 import CourseDetail from "./pages/CourseDetail";
 import CourseEnrollment from "./pages/CourseEnrollment";
+import ClinicPage from "./pages/Clinic";
 import TemaMigratorio from "./pages/programs/TemaMigratorio";
 import AyudaPersonas from "./pages/programs/AyudaPersonas";
 import LibertadCuba from "./pages/programs/LibertadCuba";
@@ -93,6 +94,7 @@ const App = () => (
             <Route path="/transparencia/:slug" element={<TransparencyReport />} />
             <Route path="/nominados" element={<Navigate to="/premios-2026" replace />} />
             <Route path="/patrocinadores" element={<Navigate to="/sponsors" replace />} />
+            <Route path="/clinica" element={<ClinicPage />} />
             <Route path="/cursos" element={<Courses />} />
             <Route path="/cursos/inscripcion/:code" element={<CourseEnrollment />} />
             <Route path="/cursos/:slug" element={<CourseDetail />} />

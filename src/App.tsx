@@ -34,6 +34,9 @@ import Courses from "./pages/Courses";
 import CourseDetail from "./pages/CourseDetail";
 import CourseEnrollment from "./pages/CourseEnrollment";
 import ClinicPage from "./pages/Clinic";
+import TaxDirectory from "./pages/taxes/TaxDirectory";
+import TaxPreparer from "./pages/taxes/TaxPreparer";
+import TaxCalculatorPage from "./pages/taxes/TaxCalculatorPage";
 import TemaMigratorio from "./pages/programs/TemaMigratorio";
 import AyudaPersonas from "./pages/programs/AyudaPersonas";
 import LibertadCuba from "./pages/programs/LibertadCuba";
@@ -99,6 +102,10 @@ const App = () => (
             <Route path="/cursos/inscripcion/:code" element={<CourseEnrollment />} />
             <Route path="/cursos/:slug" element={<CourseDetail />} />
             <Route path="/curso" element={<Navigate to="/cursos" replace />} />
+            <Route path="/taxes" element={<TaxDirectory />} />
+            <Route path="/taxes/calculadora" element={<TaxCalculatorPage />} />
+            <Route path="/taxes/:slug" element={<TaxPreparer />} />
+            <Route path="/impuestos" element={<Navigate to="/taxes" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

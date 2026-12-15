@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, LogIn, ShoppingBag, Home, Info, Briefcase, HandHeart, Phone, Building2, LayoutGrid, ChevronDown, UserPlus, Ticket, GraduationCap } from "lucide-react";
+import { Menu, X, LogIn, ShoppingBag, Home, Info, Briefcase, HandHeart, Phone, Building2, LayoutGrid, ChevronDown, UserPlus, Ticket, GraduationCap, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { programs } from "@/config/programs";
@@ -34,6 +35,8 @@ export function Header() {
     { href: "/get-involved", label: t("nav.getInvolved"), icon: HandHeart },
     { href: "/eventos", label: language === "ES" ? "Eventos" : "Events", icon: Ticket },
     { href: "/cursos", label: language === "ES" ? "Cursos" : "Courses", icon: GraduationCap },
+    // Desktop shows it inside «Programas» to keep the bar from growing.
+    { href: "/taxes", label: language === "ES" ? "Impuestos" : "Taxes", icon: Receipt, mobileOnly: true },
     { href: "/membresia", label: language === "ES" ? "Hazte miembro" : "Join", icon: UserPlus, highlight: true },
     { href: "https://tienda.defensorescaa.org", label: language === "ES" ? "Tienda" : "Store", icon: ShoppingBag, external: true },
     { href: "/sponsors", label: language === "ES" ? "Patrocinadores" : "Sponsors", icon: Building2, highlight: true },
@@ -83,8 +86,9 @@ export function Header() {
           {/* Desktop Navigation */}
           <div className="hidden xl:flex items-center gap-0.5">
             {navLinks.map((link) => {
+              if (link.mobileOnly) return null;
               if (link.dropdown) {
-                const isActive = location.pathname.startsWith("/programas");
+                const isActive = location.pathname.startsWith("/programas") || location.pathname.startsWith("/taxes");
                 return (
                   <DropdownMenu key={link.href}>
                     <DropdownMenuTrigger
@@ -117,6 +121,20 @@ export function Header() {
                           </DropdownMenuItem>
                         );
                       })}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link to="/taxes" className="cursor-pointer gap-2">
+                          <Receipt className="w-4 h-4 text-primary shrink-0" />
+                          <span className="flex flex-col">
+                            <span className="font-medium">
+                              {language === "ES" ? "Impuestos" : "Taxes"}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {language === "ES" ? "Preparadores verificados y calculadora" : "Verified preparers and price calculator"}
+                            </span>
+                          </span>
+                        </Link>
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 );

@@ -6,6 +6,7 @@ import { ExploraSecciones } from "@/components/home/ExploraSecciones";
 import { PartnerCompanies } from "@/components/home/PartnerCompanies";
 import { PremiosNominados } from "@/components/home/PremiosNominados";
 import { NuestraMemoria } from "@/components/home/NuestraMemoria";
+import { TaxesHomeBanner } from "@/components/taxes/TaxesHomeBanner";
 import { ReportesEnVivo } from "@/components/programs/ReportesEnVivo";
 import { Button } from "@/components/ui/button";
 import {
@@ -134,6 +135,9 @@ export default function Index() {
           </div>
         </div>
       </section>
+
+      {/* Asistencia tributaria: directorio de preparadores */}
+      <TaxesHomeBanner />
 
       {/* Accesos directos al resto del sitio */}
       <ExploraSecciones />

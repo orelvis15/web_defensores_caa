@@ -7,6 +7,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { VideoModalProvider } from "@/contexts/VideoModalContext";
 import { VideoModal } from "@/components/VideoModal";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import Index from "./pages/Index";
 import TakeAction from "./pages/TakeAction";
 import DonationSuccess from "./pages/DonationSuccess";
@@ -108,6 +109,7 @@ const App = () => (
             <Route path="/impuestos" element={<Navigate to="/taxes" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <AnalyticsTracker />
         </BrowserRouter>
       </TooltipProvider>
       </VideoModalProvider>

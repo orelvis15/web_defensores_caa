@@ -5,12 +5,18 @@
  * Firebase project ong-app-members (a public value, like any GA id).
  * VITE_GA_MEASUREMENT_ID overrides it; an empty value turns analytics off.
  *
- * Page views are sent by hand on every route change (send_page_view: false),
- * with the address cleaned first: some pages carry access tokens or payment
- * ids in the query string (/entradas/:code?t=…, /cursos/inscripcion/:code?t=…,
- * Stripe's session_id), so only the campaign parameters (utm_*) are kept.
- * The stream's enhanced measurement option "Page changes based on browser
- * history events" must be off, or GA would also send the raw addresses.
+ * Some pages carry access tokens or payment ids in the query string
+ * (/entradas/:code?t=…, /cursos/inscripcion/:code?t=…, Stripe's session_id).
+ * The Google tag sends a page view of the raw address as soon as it loads,
+ * whatever send_page_view or page_location say, so cleaning the address is not
+ * enough: while the address has any query parameter other than utm_*, GA is
+ * switched off with its own flag (window["ga-disable-<id>"]), which stops every
+ * hit, page views and enhanced-measurement events alike.
+ *
+ * The first page view is the one the tag sends when it loads (only when the
+ * address is clean); later route changes are sent from here. The stream's
+ * enhanced measurement option "Page changes based on browser history events"
+ * must stay off, or route changes would be counted twice.
  */
 
 const DEFAULT_ID = "G-SKX764CVWH";
@@ -30,14 +36,29 @@ declare global {
 }
 
 let started = false;
-let lastLocation = "";
+let pageViewSent = false; // the tag's own page view on load, or one sent from here
+let lastHref = "";
+let previous = ""; // last address seen, cleaned, used as the referrer
+
+function isTrackingParam(key: string): boolean {
+  return key.toLowerCase().startsWith("utm_");
+}
+
+/** True when the address carries query parameters that must not reach GA. */
+export function hasPrivateParams(href: string): boolean {
+  try {
+    return [...new URL(href).searchParams.keys()].some((key) => !isTrackingParam(key));
+  } catch {
+    return true;
+  }
+}
 
 /** The address without private query parameters (only utm_* survive) or hash. */
 export function cleanUrl(href: string): string {
   try {
     const url = new URL(href);
     for (const key of [...url.searchParams.keys()]) {
-      if (!key.toLowerCase().startsWith("utm_")) url.searchParams.delete(key);
+      if (!isTrackingParam(key)) url.searchParams.delete(key);
     }
     url.hash = "";
     return url.toString();
@@ -50,8 +71,11 @@ function enabled(): boolean {
   return Boolean(GA_ID) && typeof window !== "undefined" && PRODUCTION_HOSTS.has(window.location.hostname);
 }
 
+function setDisabled(disabled: boolean): void {
+  (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] = disabled;
+}
+
 function start(): void {
-  if (started) return;
   started = true;
   window.dataLayer = window.dataLayer || [];
   // The Google tag expects the arguments object itself, not an array.
@@ -60,7 +84,7 @@ function start(): void {
     window.dataLayer!.push(arguments);
   };
   window.gtag("js", new Date());
-  window.gtag("config", GA_ID, { send_page_view: false, page_location: cleanUrl(window.location.href) });
+  window.gtag("config", GA_ID);
 
   const script = document.createElement("script");
   script.async = true;
@@ -71,16 +95,26 @@ function start(): void {
 /** Records a page view for the current address. Call it after each route change. */
 export function trackPageView(): void {
   if (!enabled()) return;
-  start();
-  const location = cleanUrl(window.location.href);
-  if (!location || location === lastLocation) return;
-  const referrer = lastLocation || (document.referrer ? cleanUrl(document.referrer) : "");
-  lastLocation = location;
-  // Later events (scrolls, clicks) report this clean address too.
-  window.gtag!("set", { page_location: location, page_referrer: referrer });
-  window.gtag!("event", "page_view", {
-    page_location: location,
-    page_referrer: referrer,
-    page_title: document.title,
-  });
+  const href = window.location.href;
+  if (href === lastHref) return;
+  lastHref = href;
+
+  const location = cleanUrl(href);
+  const isPrivate = hasPrivateParams(href);
+  // Set before anything can be sent for this address.
+  setDisabled(isPrivate);
+
+  if (!started) {
+    start();
+    // On a clean address the tag counts this first page view by itself.
+    if (!isPrivate) pageViewSent = true;
+  } else if (!isPrivate) {
+    window.gtag!("event", "page_view", {
+      page_location: location,
+      page_referrer: pageViewSent ? previous : previous || cleanUrl(document.referrer),
+      page_title: document.title,
+    });
+    pageViewSent = true;
+  }
+  previous = location;
 }

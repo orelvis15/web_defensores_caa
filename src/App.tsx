@@ -38,6 +38,8 @@ import ClinicPage from "./pages/Clinic";
 import TaxDirectory from "./pages/taxes/TaxDirectory";
 import TaxPreparer from "./pages/taxes/TaxPreparer";
 import TaxCalculatorPage from "./pages/taxes/TaxCalculatorPage";
+import Certificates from "./pages/Certificates";
+import VerifyDocument from "./pages/VerifyDocument";
 import TemaMigratorio from "./pages/programs/TemaMigratorio";
 import AyudaPersonas from "./pages/programs/AyudaPersonas";
 import LibertadCuba from "./pages/programs/LibertadCuba";
@@ -107,6 +109,10 @@ const App = () => (
             <Route path="/taxes/calculadora" element={<TaxCalculatorPage />} />
             <Route path="/taxes/:slug" element={<TaxPreparer />} />
             <Route path="/impuestos" element={<Navigate to="/taxes" replace />} />
+            <Route path="/certificados" element={<Certificates />} />
+            <Route path="/certificates" element={<Navigate to="/certificados" replace />} />
+            <Route path="/verificar" element={<VerifyDocument />} />
+            <Route path="/verificar/:number" element={<VerifyDocument />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           <AnalyticsTracker />

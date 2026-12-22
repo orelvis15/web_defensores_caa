@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { membershipUrl } from "@/config/members";
-import { ArrowRight, CheckCircle2, HeartHandshake, Lock, Users, Star } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileBadge, HeartHandshake, Lock, Users, Star } from "lucide-react";
 
 const PRESETS = [5, 10, 20, 50];
 
@@ -108,6 +109,27 @@ export default function Membership() {
               <Lock className="h-3.5 w-3.5" />
               {es ? "Pago seguro con Stripe. Cobro automático mensual; cancela cuando quieras." : "Secure payment with Stripe. Automatic monthly charge; cancel anytime."}
             </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="pb-14">
+        <div className="container-wide max-w-5xl">
+          <div className="flex flex-col gap-4 rounded-2xl border bg-muted/40 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <FileBadge className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
+              <div>
+                <h2 className="font-semibold">{es ? "¿Necesita un certificado de membresía?" : "Need a membership certificate?"}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {es
+                    ? "Certificado de Membresía Activa, Certificación Histórica o Constancia de Participación, por ejemplo para un trámite de asilo, de ajuste o ante la corte de inmigración."
+                    : "Certificate of Active Membership, Historical Certification or Certificate of Participation, for example for an asylum, adjustment or immigration court case."}
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="outline" className="shrink-0">
+              <Link to="/certificados">{es ? "Ver requisitos y precios" : "See requirements and prices"}</Link>
+            </Button>
           </div>
         </div>
       </section>

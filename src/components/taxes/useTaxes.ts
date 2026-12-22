@@ -101,17 +101,5 @@ export function useTaxMeta() {
   return useQuery({ queryKey: ["taxassist-meta"], queryFn: getTaxMeta, staleTime: 10 * 60_000, retry: 1 });
 }
 
-/** Page title and description (restored when leaving the page). */
-export function usePageMeta(title: string, description: string) {
-  useEffect(() => {
-    const prevTitle = document.title;
-    const tag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    const prevDesc = tag?.getAttribute("content") ?? null;
-    document.title = `${title} | Defensores del CAA`;
-    tag?.setAttribute("content", description);
-    return () => {
-      document.title = prevTitle;
-      if (tag && prevDesc != null) tag.setAttribute("content", prevDesc);
-    };
-  }, [title, description]);
-}
+/** Page title and description (restored when leaving the page); shared hook. */
+export { usePageMeta } from "@/hooks/use-page-meta";

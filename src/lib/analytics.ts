@@ -6,7 +6,8 @@
  * VITE_GA_MEASUREMENT_ID overrides it; an empty value turns analytics off.
  *
  * Some pages carry access tokens or payment ids in the query string
- * (/entradas/:code?t=…, /cursos/inscripcion/:code?t=…, Stripe's session_id).
+ * (/entradas/:code?t=…, /cursos/inscripcion/:code?t=…, Stripe's session_id), and
+ * /verificar/:number (the QR of a certificate) names one person's document.
  * The Google tag sends a page view of the raw address as soon as it loads,
  * whatever send_page_view or page_location say, so cleaning the address is not
  * enough: while the address has any query parameter other than utm_*, GA is
@@ -53,7 +54,21 @@ export function hasPrivateParams(href: string): boolean {
   }
 }
 
-/** The address without private query parameters (only utm_* survive) or hash. */
+/**
+ * Pages whose address names one person's document (/verificar/:number):
+ * GA never sees them, and as a referrer the number is replaced.
+ */
+const PRIVATE_PATH = /^\/verificar\/[^/]+/;
+
+export function hasPrivatePath(href: string): boolean {
+  try {
+    return PRIVATE_PATH.test(new URL(href).pathname);
+  } catch {
+    return true;
+  }
+}
+
+/** The address without private query parameters (only utm_* survive), hash or document number. */
 export function cleanUrl(href: string): string {
   try {
     const url = new URL(href);
@@ -61,6 +76,7 @@ export function cleanUrl(href: string): string {
       if (!isTrackingParam(key)) url.searchParams.delete(key);
     }
     url.hash = "";
+    if (PRIVATE_PATH.test(url.pathname)) url.pathname = "/verificar/documento";
     return url.toString();
   } catch {
     return "";
@@ -100,7 +116,7 @@ export function trackPageView(): void {
   lastHref = href;
 
   const location = cleanUrl(href);
-  const isPrivate = hasPrivateParams(href);
+  const isPrivate = hasPrivateParams(href) || hasPrivatePath(href);
   // Set before anything can be sent for this address.
   setDisabled(isPrivate);
 

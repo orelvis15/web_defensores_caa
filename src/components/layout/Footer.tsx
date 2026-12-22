@@ -86,6 +86,8 @@ export function Footer() {
           </p>
           <div className="flex flex-wrap justify-center gap-6 text-sm opacity-60">
             <Link to="/membresia" className="hover:opacity-100 transition-opacity">Membresía</Link>
+            <Link to="/certificados" className="hover:opacity-100 transition-opacity">Certificados</Link>
+            <Link to="/verificar" className="hover:opacity-100 transition-opacity">Verificar documento</Link>
             <Link to="/embajadores" className="hover:opacity-100 transition-opacity">Embajadores</Link>
             <Link to="/memoria" className="hover:opacity-100 transition-opacity">Memoria</Link>
             <Link to="/transparencia" className="hover:opacity-100 transition-opacity">Transparencia</Link>

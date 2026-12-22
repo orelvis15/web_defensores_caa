@@ -20,7 +20,7 @@ export type CertPrices = {
   note?: string;
 };
 export type CertOpt = { key: string; label: string; price_cents?: number; needs_back?: boolean };
-export type CertPath = { key: string; label: string; help: string; label_en?: string };
+export type CertPath = { key: string; label: string; help: string; label_en?: string; evidence?: string };
 export type CertOffice = { address: string; hours: string; instructions: string };
 
 /** GET /api/certificates/public/options (optionsView in membercerts/portal.go), the parts this site uses. */
@@ -34,6 +34,7 @@ export type CertOptions = {
   modalities: CertOpt[];
   office: CertOffice;
   min_active_months: number;
+  grace_days: number;
   transition: { cutoff: string; activation_deadline: string };
   contact_email: string;
 };
@@ -47,21 +48,26 @@ export const DEFAULT_CERT_OPTIONS: CertOptions = {
   paths: [
     {
       key: "A",
-      label: "Vía A — Participación en actividades de la organización",
-      help: "Voluntariado, eventos, clínicas, grupos de trabajo u otras actividades organizadas por Defensores del CAA.",
-      label_en: "Participation in the activities of the organization",
+      label: "Vía A — Programas, voluntariado y grupos de trabajo",
+      help: "Participación activa y verificable en programas oficiales, en eventos como voluntario o en alguno de los grupos de trabajo de la organización.",
+      evidence:
+        "Registro de asistencia firmado, horas de voluntariado registradas en el sistema, actas de reuniones o asambleas, constancia del coordinador del programa o del jefe del grupo, registro fotográfico o documental.",
+      label_en: "Programs, volunteering and working groups",
     },
     {
       key: "B",
-      label: "Vía B — Activismo y participación comunitaria",
-      help: "Acciones públicas, manifestaciones, campañas, apoyo a su capítulo o a la comunidad en nombre de la organización.",
-      label_en: "Activism and community involvement on behalf of the organization",
+      label: "Vía B — Actividades con embajadores y capítulos",
+      help: "Participación en actividades, eventos o misiones organizadas o lideradas por los embajadores o por un capítulo de la organización.",
+      evidence:
+        "Constancia escrita del embajador o del coordinador del capítulo, registro de asistencia o participación, comunicaciones internas relevantes.",
+      label_en: "Activities with ambassadors and chapters",
     },
     {
       key: "C",
-      label: "Vía C — Contribución económica",
-      help: "Membresía Plus ($10 o más) durante 3 meses consecutivos o al menos 3 donaciones adicionales. La Secretaría obtiene el reporte de Stripe.",
-      label_en: "Financial support of the organization",
+      label: "Vía C — Contribución adicional sostenida",
+      help: "Aporte económico por encima de la cuota mínima de $5, hecho de forma continua a través de Stripe: Membresía Plus ($10 o más) durante al menos 3 meses consecutivos, o al menos 3 donaciones adicionales regulares. La cuota mínima por sí sola no acredita esta vía, y los meses con cuota exonerada tampoco.",
+      evidence: "No hace falta adjuntar nada: la Secretaría exporta el reporte de Stripe, con fecha, monto, nombre y correo del aportante.",
+      label_en: "Sustained additional contribution",
     },
   ],
   doc_types: [
@@ -92,6 +98,7 @@ export const DEFAULT_CERT_OPTIONS: CertOptions = {
     instructions: "",
   },
   min_active_months: 3,
+  grace_days: 30,
   transition: { cutoff: "2027-01-01", activation_deadline: "2027-03-31" },
   contact_email: "info@defensorescaa.org",
 };
@@ -118,6 +125,7 @@ export function withDefaults(o: Partial<CertOptions> | null | undefined): CertOp
     })),
     office: o.office && o.office.address ? { ...d.office, ...o.office } : d.office,
     min_active_months: typeof o.min_active_months === "number" && o.min_active_months > 0 ? o.min_active_months : d.min_active_months,
+    grace_days: typeof o.grace_days === "number" && o.grace_days > 0 ? o.grace_days : d.grace_days,
     transition: o.transition && o.transition.cutoff ? { ...d.transition, ...o.transition } : d.transition,
     contact_email: text(o.contact_email, d.contact_email),
   };

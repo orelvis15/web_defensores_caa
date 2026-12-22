@@ -177,15 +177,16 @@ function DocTypes({ o, es }: { o: CertOptions; es: boolean }) {
   const cutoff = civilDate(o.transition.cutoff, es);
   const lastDay = civilDate(dayBefore(o.transition.cutoff), es);
   const n = o.min_active_months;
+  const g = o.grace_days;
   const text: Record<string, { what: Copy; who: Copy }> = {
     active_membership: {
       what: {
-        es: "Certifica que usted es miembro activo de la organización a la fecha de emisión.",
-        en: "Certifies that you are an active member of the organization on the date of issue.",
+        es: "Certifica que usted es Miembro Activo a la fecha de emisión y su participación en la organización por una o más vías.",
+        en: "Certifies that you are an Active Member on the date of issue and your participation in the organization through one or more paths.",
       },
       who: {
-        es: `Para miembros con la membresía paga activa durante al menos ${n} meses consecutivos. Si hubo una interrupción, los meses se cuentan desde la reactivación.`,
-        en: `For members whose paid membership has been active for at least ${n} consecutive months. After an interruption, months count from the reactivation.`,
+        es: `Para Miembros Activos —cuota de $5 o más pagada al día por Stripe, o exención aprobada por el Grupo de Trabajo Comunitario— durante al menos ${n} meses consecutivos. Si un pago falla, sigue siendo Miembro Activo ${g} días mientras lo regulariza; si la membresía se interrumpe, los meses se cuentan de nuevo desde la reactivación. Hasta el ${lastDay} se comprueba con el registro de miembros.`,
+        en: `For Active Members — a fee of $5 or more paid up to date through Stripe, or a fee exemption approved by the Community Work Group — for at least ${n} consecutive months. If a payment fails you remain an Active Member for ${g} days while you fix it; after an interruption, months count again from the reactivation. Until ${lastDay} it is checked against the member registry.`,
       },
     },
     historical_membership: {
@@ -194,18 +195,18 @@ function DocTypes({ o, es }: { o: CertOptions; es: boolean }) {
         en: "Certifies the membership you held in the organization in the past.",
       },
       who: {
-        es: `Para antiguos miembros, y para quienes se inscribieron antes del ${cutoff} y nunca activaron la membresía paga: en ese caso certifica la membresía hasta el ${lastDay}.`,
-        en: `For former members, and for people who registered before ${cutoff} and never activated the paid membership: in that case it certifies membership up to ${lastDay}.`,
+        es: `Para antiguos miembros, y para quienes se inscribieron antes del ${cutoff} y nunca activaron la membresía paga: en ese caso certifica la membresía hasta el ${lastDay}. Hace constar que hoy no es miembro.`,
+        en: `For former members, and for people who registered before ${cutoff} and never activated the paid membership: in that case it certifies membership up to ${lastDay}. It states that you are not a member today.`,
       },
     },
     participation: {
       what: {
-        es: "Hace constar su participación en la organización por las vías que usted describa: actividades, activismo o contribución económica.",
-        en: "States your participation in the organization through the paths you describe: activities, activism or financial support.",
+        es: "Hace constar su participación en actividades o programas de la organización, con sus fechas. No certifica membresía.",
+        en: "States your participation in activities or programs of the organization, with their dates. It does not certify membership.",
       },
       who: {
-        es: "Para cualquier persona que haya participado en la organización, tenga o no una membresía activa.",
-        en: "For anyone who has taken part in the organization, with or without an active membership.",
+        es: `Para quien participó sin ser miembro, y para los Miembros Activos con menos de ${n} meses mientras completan el tiempo.`,
+        en: `For people who took part without being members, and for Active Members with less than ${n} months while they complete the time.`,
       },
     },
   };
@@ -287,7 +288,7 @@ function Requirements({ o, es }: { o: CertOptions; es: boolean }) {
         <div className="rounded-2xl border bg-card p-5 shadow-sm md:p-6">
           <p className="flex items-start gap-2 font-medium text-foreground">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            {es ? "Describir al menos una vía de participación con la organización:" : "Describe at least one path of participation with the organization:"}
+            {es ? "Acreditar al menos una vía de participación con la organización:" : "Show at least one path of participation with the organization:"}
           </p>
           <div className="mt-4 space-y-3">
             {o.paths.map((p) => (
@@ -298,6 +299,12 @@ function Requirements({ o, es }: { o: CertOptions; es: boolean }) {
                 <div>
                   <p className="font-semibold text-foreground">{es ? p.label : p.label_en || p.label}</p>
                   {p.help && <p className="mt-0.5 text-sm text-muted-foreground">{p.help}</p>}
+                  {es && p.evidence && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      <span className="font-semibold text-foreground/80">Cómo se comprueba: </span>
+                      {p.evidence}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
@@ -462,10 +469,17 @@ function Steps({ es }: { es: boolean }) {
   ];
   const times: { label: Copy; value: Copy }[] = [
     { label: { es: "Acuse de recibo", en: "Acknowledgement" }, value: { es: "Inmediato, por correo", en: "Immediately, by e-mail" } },
-    { label: { es: "Primera revisión", en: "First review" }, value: { es: "3 días hábiles", en: "3 business days" } },
+    {
+      label: { es: "Pedido de información o denegación", en: "Request for information or denial" },
+      value: { es: "3 días hábiles", en: "3 business days" },
+    },
+    { label: { es: "Verificaciones y decisión", en: "Checks and decision" }, value: { es: "4 días hábiles", en: "4 business days" } },
     {
       label: { es: "Emisión del documento", en: "Issue of the document" },
-      value: { es: "7 días hábiles (10 si requiere revisión jurídica)", en: "7 business days (10 if a legal review is needed)" },
+      value: {
+        es: "7 días hábiles (hasta 3 más si la declaración de riesgo pasa por revisión jurídica; se le avisa)",
+        en: "7 business days (up to 3 more if the risk statement goes through legal review; you are told)",
+      },
     },
     {
       label: { es: "Entrega del impreso", en: "Delivery of the printed copy" },
@@ -520,8 +534,8 @@ function Authenticity({ es }: { es: boolean }) {
           <h2 id="authenticity" className="text-2xl font-bold">{es ? "Verificación de autenticidad" : "Authenticity check"}</h2>
           <p className="mt-2 opacity-90">
             {es
-              ? "Cada documento lleva un número de control, un código de verificación y un código QR. Cualquier persona o institución puede comprobar en defensorescaa.org/verificar que es auténtico. La verificación solo muestra el tipo de documento, la fecha de emisión, el nombre con las iniciales de los apellidos y si sigue vigente."
-              : "Every document carries a control number, a verification code and a QR code. Anyone, person or institution, can check at defensorescaa.org/verificar that it is authentic. The check only shows the type of document, the date of issue, the name with the initials of the surnames and whether it is still valid."}
+              ? "Cada documento lleva un número de control, un código de verificación y un código QR. Cualquier persona o institución puede comprobar en defensorescaa.org/verificar que es auténtico. La verificación solo muestra el tipo de documento, la fecha de emisión, el nombre con las iniciales de los apellidos y si sigue vigente. El documento es válido a la fecha de su emisión; se recomienda presentarlo dentro de los 90 días siguientes."
+              : "Every document carries a control number, a verification code and a QR code. Anyone, person or institution, can check at defensorescaa.org/verificar that it is authentic. The check only shows the type of document, the date of issue, the name with the initials of the surnames and whether it is still valid. The document is valid as of its date of issue; we recommend presenting it within 90 days."}
           </p>
         </div>
         <Button asChild variant="outline-light" size="lg">

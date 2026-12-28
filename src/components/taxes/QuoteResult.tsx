@@ -58,7 +58,7 @@ export function QuoteResult({ quote, meta, bookingHref, directoryHref }: Props) 
   return (
     <section aria-labelledby="quote-title" className="rounded-2xl border bg-card p-5 shadow-sm md:p-6" data-testid="quote-result">
       <h3 id="quote-title" className="text-xl font-bold text-foreground">
-        Desglose del precio estimado
+        Desglose del precio estimado{quote.input?.business ? ` · Form ${quote.input.business.form} de la empresa` : ""}
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
         Según la tabla de precios del programa{p.schedule_version ? ` (versión ${p.schedule_version})` : ""}. El precio nunca depende del reembolso.

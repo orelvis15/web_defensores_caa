@@ -17,13 +17,41 @@ export const VERIFIED_BADGE = "Credenciales verificadas por la ONG";
 export const freeHelpUrl = `${MEMBERS_URL}/solicitar-ayuda?tipo=preparacion_impuestos`;
 
 /** «Reservar» → members portal (login with Google or a portal account). */
-export function taxBookingUrl(slug: string, states: string[], quoteId?: string) {
+export function taxBookingUrl(slug: string, states: string[], quoteId?: string, need: TaxNeed = PERSONAL_NEED) {
   const qs = [`states=${states.map(encodeURIComponent).join(",")}`];
+  if (need.form) qs.push(`form=${encodeURIComponent(need.form)}`);
+  if (need.form && need.both) qs.push("both=1");
   if (quoteId) qs.push(`quote=${encodeURIComponent(quoteId)}`);
   return `${MEMBERS_URL}/impuestos/reservar/${encodeURIComponent(slug)}?${qs.join("&")}`;
 }
 
 export const quotePdfUrl = (id: string) => `${MEMBERS_URL}${BASE}/quotes/${encodeURIComponent(id)}/pdf`;
+
+// ---------------------------------------------------------------- business returns
+
+/** Forms of a business return a client can ask for. */
+export const BUSINESS_FORMS = ["1065", "1120-S", "1120", "5472"] as const;
+export type BusinessForm = (typeof BUSINESS_FORMS)[number];
+export const isBusinessForm = (v: unknown): v is BusinessForm => BUSINESS_FORMS.includes(v as BusinessForm);
+
+/** What the person needs: personal (form ""), the business one, or both. */
+export type TaxNeed = { form: BusinessForm | ""; both: boolean };
+export const PERSONAL_NEED: TaxNeed = { form: "", both: false };
+
+/** The form depends on the owners and on the election before the IRS, so the person chooses the kind of business. */
+export const BUSINESS_KINDS: { key: BusinessForm | "schedule_c"; label: string }[] = [
+  { key: "schedule_c", label: "LLC de un solo dueño, sin elección especial ante el IRS" },
+  { key: "1065", label: "LLC de dos o más dueños, o sociedad (Form 1065)" },
+  { key: "1120-S", label: "LLC o corporación con elección S aceptada (Form 1120-S)" },
+  { key: "1120", label: "Corporación C, o LLC que eligió serlo (Form 1120)" },
+  { key: "5472", label: "LLC de un solo dueño extranjero no residente (Form 5472)" },
+];
+
+export const BUSINESS_CASE_LABELS: Record<string, string> = {
+  "5472": "Dueño extranjero (Form 5472)",
+  multi_state: "Operaciones en varios estados",
+  amendments: "Enmiendas",
+};
 
 // ---------------------------------------------------------------- types
 
@@ -54,6 +82,8 @@ export type TaxMeta = {
   modalities: Option[];
   chapters: Chapter[];
   schedule: { version: number; items: FeeItem[] };
+  /** The members backend already serves business returns. */
+  businessReady: boolean;
   memberDiscountBp: number;
   quarterlyCents: number;
   quarterlyPlusCents: number;
@@ -87,6 +117,13 @@ export type PreparerCard = {
   office: string;
   schedule: string;
   acceptsRef: boolean;
+  /** Business returns; businessLabel is "" while the backend does not send it. */
+  business: boolean;
+  businessLabel: string;
+  businessForms: string[];
+  businessCases: string[];
+  businessStates: string[];
+  businessYears: number;
 };
 
 /** Calculator answers (taxdomain.CalcInput, JSON tags). Never a refund amount. */
@@ -114,6 +151,17 @@ export type CalcInput = {
   misc_1099: number;
   eic?: boolean;
   states: string[];
+  /** Business return: the personal answers are ignored. */
+  business?: BusinessInput;
+};
+
+export type BusinessInput = {
+  form: BusinessForm;
+  owners: number;
+  /** Extra forms with manual data: 4562, 1125-A, 1125-E, 7004… */
+  forms: number;
+  form_8825: number;
+  asset_sale: boolean;
 };
 
 /** A charged concept (taxdomain.Line). */
@@ -293,6 +341,7 @@ function normalizeMeta(raw: unknown): TaxMeta {
       version: num(schedule.version),
       items: Array.isArray(schedule.items) ? (schedule.items as FeeItem[]) : [],
     },
+    businessReady: Array.isArray(r.business_forms),
     memberDiscountBp: num(r.member_discount_bp, 500),
     quarterlyCents: num(r.quarterly_cents, 1500),
     quarterlyPlusCents: num(r.quarterly_plus_cents, 3000),
@@ -329,6 +378,12 @@ function normalizeCard(raw: unknown): PreparerCard {
     office: str(r.office),
     schedule: str(r.schedule),
     acceptsRef: r.accepts_ref !== false,
+    business: r.business === true,
+    businessLabel: str(r.business_label),
+    businessForms: strs(r.business_forms),
+    businessCases: strs(r.business_cases),
+    businessStates: strs(r.business_states).map((s) => s.toUpperCase()),
+    businessYears: num(r.business_years),
   };
 }
 
@@ -346,6 +401,9 @@ export type PreparerFilters = {
   modality?: string;
   language?: string;
   service?: string;
+  /** "1": only who does business returns. */
+  business?: string;
+  form?: string;
 };
 
 /** GET /preparers?states=CO,GA&… → cards ranked: the ones covering every wanted state first. */
@@ -374,11 +432,30 @@ export async function getPreparer(slug: string, states: string[] = []): Promise<
 export const createQuote = (input: CalcInput, preparerSlug?: string) =>
   membersPost<Quote>(`${BASE}/quote`, preparerSlug ? { input, preparer_slug: preparerSlug } : { input });
 
+export type BusinessRequest = {
+  name: string;
+  email: string;
+  phone: string;
+  form: string;
+  states: string[];
+  note: string;
+  consent: boolean;
+  /** Honeypot: people never see it. */
+  website: string;
+};
+
+/** POST /business-requests → reception finds a preparer when the directory has none. */
+export const sendBusinessRequest = (body: BusinessRequest) => membersPost<{ ok: boolean }>(`${BASE}/business-requests`, body);
+
 // ---------------------------------------------------------------- helpers
 
-/** Wanted states this preparer does not cover (the federal return is always covered). */
-export const missingStatesFor = (card: Pick<PreparerCard, "states">, wanted: string[]) =>
-  wanted.filter((s) => !card.states.includes(s));
+/** The preparer takes that business form (the 5472 is declared as a special case). */
+export const preparesForm = (card: Pick<PreparerCard, "business" | "businessForms" | "businessCases">, form: string) =>
+  card.business && (form === "5472" ? card.businessCases : card.businessForms).includes(form);
+
+/** Wanted states not covered for what the person needs (business states for a business return, both for «Las dos»). */
+export const missingStatesForNeed = (card: Pick<PreparerCard, "states" | "businessStates">, wanted: string[], need: TaxNeed) =>
+  wanted.filter((s) => (need.form && !card.businessStates.includes(s)) || ((!need.form || need.both) && !card.states.includes(s)));
 
 /** "Capítulo Miami · Miami, FL" (chapter and city, without repeating). */
 export const cardPlace = (card: Pick<PreparerCard, "chapterName" | "city" | "cityState">) =>

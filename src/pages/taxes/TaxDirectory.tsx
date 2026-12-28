@@ -4,27 +4,32 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Calculator, Filter, Loader2, MapPinned, Receipt, RotateCcw, SearchX, UsersRound } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BusinessRequestForm } from "@/components/taxes/BusinessRequestForm";
+import { TaxNeedPicker } from "@/components/taxes/TaxNeedPicker";
 import { StatePicker } from "@/components/taxes/StatePicker";
 import { PreparerCardView } from "@/components/taxes/PreparerCard";
 import { FreeHelpLink, TaxNotice } from "@/components/taxes/TaxNotice";
-import { statesQuery, useChosenStates, usePageMeta, useReplaceQuery, useTaxMeta } from "@/components/taxes/useTaxes";
+import { taxQuery, useChosenStates, usePageMeta, useReplaceQuery, useTaxMeta, useTaxNeed } from "@/components/taxes/useTaxes";
 import {
   defaultTaxYear,
   MODALITY_FILTERS,
   listPreparers,
-  missingStatesFor,
+  missingStatesForNeed,
+  preparesForm,
   stateName,
   type Option,
   type PreparerCard,
   type PreparerFilters,
   type TaxMeta,
+  type TaxNeed,
 } from "@/config/taxes";
 
-const FILTER_KEYS = ["state", "chapter_id", "city", "modality", "language", "service"] as const;
+const FILTER_KEYS = ["state", "chapter_id", "city", "modality", "language", "service", "business"] as const;
 const ALL = "__all";
 
 /** /taxes — directory of the published tax preparers (§3). */
@@ -35,6 +40,7 @@ export default function TaxDirectory() {
   );
   const { data: meta } = useTaxMeta();
   const { states, chosen, setStates } = useChosenStates();
+  const { need, setNeed, ready } = useTaxNeed();
   const [editing, setEditing] = useState(false);
   const taxYear = meta?.taxYear ?? defaultTaxYear();
   const askStates = !chosen || editing;
@@ -52,7 +58,7 @@ export default function TaxDirectory() {
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button asChild variant="outline" size="lg">
-              <Link to={`/taxes/calculadora${chosen ? statesQuery(states) : ""}`}>
+              <Link to={`/taxes/calculadora${taxQuery(chosen ? states : null, need)}`}>
                 <Calculator />
                 Calcular precio
               </Link>
@@ -65,10 +71,16 @@ export default function TaxDirectory() {
       <section className="pb-14">
         <div className="container-wide max-w-6xl space-y-6">
           <TaxNotice notice={meta?.notice} />
+          {ready && (
+            <div className="rounded-2xl border bg-card p-4 shadow-sm md:p-5">
+              <TaxNeedPicker id="dir-need" need={need} onChange={setNeed} wide />
+            </div>
+          )}
           {askStates ? (
             <StatesStep
               taxYear={taxYear}
               meta={meta}
+              need={need}
               initial={states}
               onDone={(s) => {
                 setStates(s);
@@ -77,7 +89,7 @@ export default function TaxDirectory() {
               onCancel={chosen ? () => setEditing(false) : undefined}
             />
           ) : (
-            <Results states={states} meta={meta} onChangeStates={() => setEditing(true)} />
+            <Results states={states} meta={meta} need={need} onChangeStates={() => setEditing(true)} />
           )}
         </div>
       </section>
@@ -88,12 +100,14 @@ export default function TaxDirectory() {
 function StatesStep({
   taxYear,
   meta,
+  need,
   initial,
   onDone,
   onCancel,
 }: {
   taxYear: number;
   meta?: TaxMeta;
+  need: TaxNeed;
   initial: string[];
   onDone: (states: string[]) => void;
   onCancel?: () => void;
@@ -104,9 +118,11 @@ function StatesStep({
       <p className="flex items-center gap-2 text-sm font-semibold text-primary">
         <MapPinned className="h-4 w-4" /> Primer paso
       </p>
-      <h2 className="mt-1 text-2xl font-bold text-foreground">¿En qué estados vivió o trabajó en {taxYear}?</h2>
+      <h2 className="mt-1 text-2xl font-bold text-foreground">
+        {need.form && !need.both ? `¿En qué estados operó la empresa en ${taxYear}?` : `¿En qué estados vivió o trabajó en ${taxYear}?`}
+      </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Elija todos los que correspondan. Le mostramos primero a los preparadores que pueden hacer todas sus declaraciones (la federal y las de esos estados).
+        Elija todos los que correspondan{need.both ? ", también los de la empresa" : ""}. Le mostramos primero a los preparadores que pueden hacer todas sus declaraciones (la federal y las de esos estados).
       </p>
       <div className="mt-5">
         <StatePicker id="dir-states" value={sel} onChange={setSel} states={meta?.states} />
@@ -150,23 +166,25 @@ function useFilters() {
   return { filters, setFilter, clear, active: Object.keys(filters).length > 0 };
 }
 
-function Results({ states, meta, onChangeStates }: { states: string[]; meta?: TaxMeta; onChangeStates: () => void }) {
+function Results({ states, meta, need, onChangeStates }: { states: string[]; meta?: TaxMeta; need: TaxNeed; onChangeStates: () => void }) {
   const { filters, setFilter, clear, active } = useFilters();
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["taxassist-preparers", states.join(","), filters],
-    queryFn: () => listPreparers(states, filters),
+    queryKey: ["taxassist-preparers", states.join(","), filters, need.form],
+    queryFn: () => listPreparers(states, { ...filters, form: need.form }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 
   // Ranked by the API; kept stable here: the ones covering every chosen state first.
   const { full, partial } = useMemo(() => {
-    const items = data?.items || [];
-    const covers = (c: PreparerCard) => missingStatesFor(c, states).length === 0;
+    const items = (data?.items || []).filter((c) => !need.form || preparesForm(c, need.form));
+    const covers = (c: PreparerCard) => missingStatesForNeed(c, states, need).length === 0;
     return { full: items.filter(covers), partial: items.filter((c) => !covers(c)) };
-  }, [data, states]);
+  }, [data, states, need]);
   const total = full.length + partial.length;
-  const href = (c: PreparerCard) => `/taxes/${encodeURIComponent(c.slug)}${statesQuery(states)}`;
+  const href = (c: PreparerCard) => `/taxes/${encodeURIComponent(c.slug)}${taxQuery(states, need)}`;
+  // Only the filter «Hace taxes de empresas» on: it does not narrow a search by form.
+  const narrowed = Object.keys(filters).some((k) => k !== "business");
   const names = states.map((s) => stateName(s, meta?.states)).join(", ");
 
   return (
@@ -210,6 +228,8 @@ function Results({ states, meta, onChangeStates }: { states: string[]; meta?: Ta
             Reintentar
           </Button>
         </div>
+      ) : total === 0 && need.form && !narrowed ? (
+        <BusinessRequestForm key={need.form} form={need.form} states={states} stateOptions={meta?.states} both={need.both} />
       ) : total === 0 ? (
         <div className="rounded-2xl border bg-card p-8 text-center shadow-sm" data-testid="empty">
           <SearchX className="mx-auto h-10 w-10 text-primary/60" />
@@ -235,7 +255,7 @@ function Results({ states, meta, onChangeStates }: { states: string[]; meta?: Ta
             {isFetching && <Loader2 className="h-4 w-4 animate-spin" />}
           </p>
           {states.length > 0 && full.length > 0 && <GroupTitle>Cubren todos sus estados</GroupTitle>}
-          <CardGrid cards={full} states={states} meta={meta} href={href} />
+          <CardGrid cards={full} states={states} meta={meta} need={need} href={href} />
           {partial.length > 0 && (
             <>
               {states.length > 0 && (
@@ -246,7 +266,7 @@ function Results({ states, meta, onChangeStates }: { states: string[]; meta?: Ta
                   </span>
                 </GroupTitle>
               )}
-              <CardGrid cards={partial} states={states} meta={meta} href={href} />
+              <CardGrid cards={partial} states={states} meta={meta} need={need} href={href} />
             </>
           )}
         </div>
@@ -259,11 +279,11 @@ function GroupTitle({ children, className = "" }: { children: React.ReactNode; c
   return <h2 className={`mb-4 text-lg font-bold text-foreground ${className}`}>{children}</h2>;
 }
 
-function CardGrid({ cards, states, meta, href }: { cards: PreparerCard[]; states: string[]; meta?: TaxMeta; href: (c: PreparerCard) => string }) {
+function CardGrid({ cards, states, meta, need, href }: { cards: PreparerCard[]; states: string[]; meta?: TaxMeta; need: TaxNeed; href: (c: PreparerCard) => string }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {cards.map((c) => (
-        <PreparerCardView key={c.id || c.slug} card={c} wanted={states} meta={meta} href={href(c)} />
+        <PreparerCardView key={c.id || c.slug} card={c} wanted={states} meta={meta} need={need} href={href(c)} />
       ))}
     </div>
   );
@@ -329,6 +349,12 @@ function Filters({
         <FilterSelect id="f-modality" label="Modalidad" value={filters.modality} options={modalities} onChange={(v) => setFilter("modality", v)} />
         <FilterSelect id="f-language" label="Idioma" value={filters.language} options={meta?.languages || []} onChange={(v) => setFilter("language", v)} />
         <FilterSelect id="f-service" label="Servicio" value={filters.service} options={meta?.services || []} onChange={(v) => setFilter("service", v)} />
+        {meta?.businessReady && (
+          <label htmlFor="f-business" className="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:col-span-2 lg:col-span-3 xl:col-span-6">
+            <Checkbox id="f-business" checked={filters.business === "1"} onCheckedChange={(v) => setFilter("business", v === true ? "1" : "")} />
+            Hace taxes de empresas
+          </label>
+        )}
       </div>
     </div>
   );

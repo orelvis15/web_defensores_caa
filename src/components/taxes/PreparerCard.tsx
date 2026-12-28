@@ -1,14 +1,16 @@
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowRight, BadgeCheck, CalendarClock, CheckCircle2, CreditCard, Languages, MapPin, Monitor } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, Briefcase, CalendarClock, CheckCircle2, CreditCard, Languages, MapPin, Monitor } from "lucide-react";
 import {
+  PERSONAL_NEED,
   fmtSlot,
   languageLabel,
-  missingStatesFor,
+  missingStatesForNeed,
   cardPlace,
   modalityLabel,
   stateName,
   type PreparerCard as Card,
   type TaxMeta,
+  type TaxNeed,
 } from "@/config/taxes";
 import { cn } from "@/lib/utils";
 
@@ -38,9 +40,9 @@ export function VerifiedBadge({ label }: { label: string }) {
 }
 
 /** «Cubre todos sus estados» or «No cubre: GA» for the states the person chose. */
-export function CoverageBadge({ card, wanted, meta }: { card: Card; wanted: string[]; meta?: TaxMeta }) {
+export function CoverageBadge({ card, wanted, meta, need = PERSONAL_NEED }: { card: Card; wanted: string[]; meta?: TaxMeta; need?: TaxNeed }) {
   if (!wanted.length) return null;
-  const missing = missingStatesFor(card, wanted);
+  const missing = missingStatesForNeed(card, wanted, need);
   if (!missing.length) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
@@ -61,7 +63,7 @@ export function CoverageBadge({ card, wanted, meta }: { card: Card; wanted: stri
 }
 
 /** Card of the directory (§2/§3). The whole card opens the profile. */
-export function PreparerCardView({ card, wanted, meta, href }: { card: Card; wanted: string[]; meta?: TaxMeta; href: string }) {
+export function PreparerCardView({ card, wanted, meta, href, need }: { card: Card; wanted: string[]; meta?: TaxMeta; href: string; need?: TaxNeed }) {
   const place = cardPlace(card);
   return (
     <Link
@@ -76,7 +78,7 @@ export function PreparerCardView({ card, wanted, meta, href }: { card: Card; wan
           {card.credentialLabel && <p className="mt-0.5 text-sm font-medium text-muted-foreground">{card.credentialLabel}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <VerifiedBadge label={card.badge} />
-            <CoverageBadge card={card} wanted={wanted} meta={meta} />
+            <CoverageBadge card={card} wanted={wanted} meta={meta} need={need} />
           </div>
         </div>
       </div>
@@ -84,6 +86,15 @@ export function PreparerCardView({ card, wanted, meta, href }: { card: Card; wan
       <p className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-sm font-semibold text-foreground" data-testid="states-label">
         {card.statesLabel || "Federal"}
       </p>
+      {card.businessLabel && (
+        <p className="mt-2 flex items-start gap-2 px-1 text-sm font-semibold text-foreground" data-testid="business-label">
+          <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <span>
+            {card.businessLabel}
+            {card.businessForms.length > 0 && <span className="block font-normal text-muted-foreground">Forms {card.businessForms.join(", ")}</span>}
+          </span>
+        </p>
+      )}
 
       <dl className="mt-3 space-y-1.5 text-sm text-muted-foreground">
         {card.languages.length > 0 && (

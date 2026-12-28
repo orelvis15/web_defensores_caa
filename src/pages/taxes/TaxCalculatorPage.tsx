@@ -5,8 +5,8 @@ import { Layout } from "@/components/layout/Layout";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TaxCalculator } from "@/components/taxes/TaxCalculator";
 import { FreeHelpLink, TaxNotice } from "@/components/taxes/TaxNotice";
-import { statesQuery, useChosenStates, usePageMeta, useTaxMeta } from "@/components/taxes/useTaxes";
-import { defaultTaxYear, dollars, getPreparer, missingStatesFor, rangeText, taxBookingUrl } from "@/config/taxes";
+import { taxQuery, useChosenStates, usePageMeta, useTaxMeta, useTaxNeed } from "@/components/taxes/useTaxes";
+import { defaultTaxYear, dollars, getPreparer, missingStatesForNeed, preparesForm, rangeText, taxBookingUrl, type Quote } from "@/config/taxes";
 
 /** /taxes/calculadora — the price calculator (§4); with ?preparer=slug it offers «Reservar con este presupuesto». */
 export default function TaxCalculatorPage() {
@@ -18,6 +18,7 @@ export default function TaxCalculatorPage() {
   const preparerSlug = params.get("preparer") || "";
   const { data: meta } = useTaxMeta();
   const { states, chosen } = useChosenStates();
+  const { need, setNeed, ready } = useTaxNeed();
   const { data: preparer } = useQuery({
     queryKey: ["taxassist-preparer", preparerSlug],
     queryFn: () => getPreparer(preparerSlug),
@@ -25,9 +26,9 @@ export default function TaxCalculatorPage() {
     staleTime: 60_000,
   });
   const taxYear = meta?.taxYear ?? defaultTaxYear();
-  const query = chosen ? statesQuery(states) : "";
-  const bookable = !!preparer && preparer.acceptsRef && missingStatesFor(preparer, states).length === 0;
-  const bookingHrefFor = preparer ? (id: string) => (bookable ? taxBookingUrl(preparer.slug, states, id) : null) : undefined;
+  const query = taxQuery(chosen ? states : null, need);
+  const bookable = !!preparer && preparer.acceptsRef && missingStatesForNeed(preparer, states, need).length === 0 && (!need.form || preparesForm(preparer, need.form));
+  const bookingHrefFor = preparer ? (q: Quote) => (bookable ? taxBookingUrl(preparer.slug, states, q.id, need) : null) : undefined;
   const items = meta?.schedule.items || [];
 
   return (
@@ -62,6 +63,8 @@ export default function TaxCalculatorPage() {
             preparerSlug={preparer?.slug}
             bookingHrefFor={bookingHrefFor}
             directoryHref={`/taxes${query}`}
+            need={need}
+            onNeedChange={ready ? setNeed : undefined}
           />
 
           {items.length > 0 && (

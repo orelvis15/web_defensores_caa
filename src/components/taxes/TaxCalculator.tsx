@@ -5,13 +5,29 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { MembersApiError } from "@/config/members";
-import { NO_INCOME_TAX_STATES, US_STATES, createQuote, stateName, type CalcInput, type Quote, type TaxMeta } from "@/config/taxes";
+import {
+  NO_INCOME_TAX_STATES,
+  PERSONAL_NEED,
+  US_STATES,
+  createQuote,
+  stateName,
+  type BusinessForm,
+  type BusinessInput,
+  type CalcInput,
+  type Quote,
+  type TaxMeta,
+  type TaxNeed,
+} from "@/config/taxes";
+import { BusinessKindSelect } from "./TaxNeedPicker";
 import { StatePicker } from "./StatePicker";
 import { QuoteResult } from "./QuoteResult";
 import { readSavedCalc, writeSavedCalc } from "./useTaxes";
 import { cn } from "@/lib/utils";
 
-type Answers = Omit<CalcInput, "states">;
+type Answers = Omit<CalcInput, "states" | "business">;
+type BizAnswers = Omit<BusinessInput, "form">;
+
+const EMPTY_BIZ: BizAnswers = { owners: 2, forms: 0, form_8825: 0, asset_sale: false };
 
 const EMPTY: Answers = {
   return_type: "original",
@@ -41,7 +57,19 @@ const EMPTY: Answers = {
 const defaultReturns = (states: string[]) => states.filter((s) => !NO_INCOME_TAX_STATES.includes(s));
 
 /** The calculator answers as CalcInput. An amendment replaces every ordinary charge. */
-function buildInput(a: Answers, stateReturns: string[]): CalcInput {
+function buildInput(a: Answers, stateReturns: string[], form: BusinessForm | "", b: BizAnswers): CalcInput {
+  if (form) {
+    const amended = a.return_type !== "original";
+    const k1 = form === "1065" || form === "1120-S";
+    return {
+      ...EMPTY,
+      w2: 0,
+      return_type: a.return_type,
+      corrections: amended ? a.corrections || 0 : 0,
+      business: amended ? { form, owners: 0, forms: 0, form_8825: 0, asset_sale: false } : { ...b, form, owners: k1 ? b.owners : 0 },
+      states: amended ? [] : stateReturns,
+    };
+  }
   if (a.return_type !== "original") {
     return { ...EMPTY, w2: 0, return_type: a.return_type, corrections: a.corrections || 0, filing_joint: a.filing_joint, states: [] };
   }
@@ -50,7 +78,7 @@ function buildInput(a: Answers, stateReturns: string[]): CalcInput {
     corrections: 0,
     form_2441: Math.min(a.form_2441, a.dependents),
     form_8863: Math.min(a.form_8863, a.dependents),
-    states: stateReturns,
+    states: defaultReturns(stateReturns),
   };
 }
 
@@ -62,17 +90,24 @@ type Props = {
   /** Quote for a preparer's profile (POST /quote preparer_slug). */
   preparerSlug?: string;
   /** Booking link for the current quote, or null when booking is not possible. */
-  bookingHrefFor?: (quoteId: string) => string | null;
+  bookingHrefFor?: (quote: Quote) => string | null;
+  /** Personal, business or both; without onNeedChange the calculator is only personal. */
+  need?: TaxNeed;
+  onNeedChange?: (need: TaxNeed) => void;
   directoryHref?: string;
   /** The quote that matches the current answers (null when none or outdated). */
   onQuoteChange?: (quote: Quote | null) => void;
 };
 
 /** Price calculator (§4): friendly questions → POST /quote → breakdown. Never asks for the refund. */
-export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHrefFor, directoryHref, onQuoteChange }: Props) {
+export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHrefFor, directoryHref, onQuoteChange, need = PERSONAL_NEED, onNeedChange }: Props) {
   const saved = useMemo(() => readSavedCalc(), []);
   const basedOn = states.join(",");
   const [answers, setAnswers] = useState<Answers>(() => ({ ...EMPTY, ...(saved?.answers || {}) }));
+  const [biz, setBiz] = useState<BizAnswers>(() => ({ ...EMPTY_BIZ, ...(saved?.business || {}) }));
+  // «Las dos» are two services: each one is calculated on its own.
+  const [part, setPart] = useState<"business" | "personal">("business");
+  const [kindOpen, setKindOpen] = useState(false);
   const [stateReturns, setStateReturns] = useState<string[]>(() =>
     saved && saved.basedOn === basedOn && Array.isArray(saved.stateReturns) ? saved.stateReturns : defaultReturns(states),
   );
@@ -90,20 +125,37 @@ export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHref
 
   const noTax = states.filter((s) => NO_INCOME_TAX_STATES.includes(s));
   const returnOptions = (meta?.states || US_STATES).filter((s) => !NO_INCOME_TAX_STATES.includes(s.code));
-  const input = buildInput(answers, stateReturns);
+  const form = need.form && (!need.both || part === "business") ? need.form : "";
+  const input = buildInput(answers, stateReturns, form, biz);
   const sig = JSON.stringify(input);
   const current = quote && quoteSig === sig ? quote : null;
 
   useEffect(() => {
-    writeSavedCalc({ answers, stateReturns, basedOn, quote, sig: quoteSig });
-  }, [answers, stateReturns, basedOn, quote, quoteSig]);
+    writeSavedCalc({ answers, business: biz, stateReturns, basedOn, quote, sig: quoteSig });
+  }, [answers, biz, stateReturns, basedOn, quote, quoteSig]);
 
   useEffect(() => {
     onQuoteChange?.(current);
   }, [current, onQuoteChange]);
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setAnswers((a) => ({ ...a, [k]: v }));
+  const setB = <K extends keyof BizAnswers>(k: K, v: BizAnswers[K]) => setBiz((b) => ({ ...b, [k]: v }));
   const amend = answers.return_type !== "original";
+  const amendForm = form ? `Form ${form}` : "1040-X";
+  const k1 = form === "1065" || form === "1120-S";
+  const picking = !need.form && kindOpen;
+  const choice = need.both ? part : need.form || kindOpen ? "business" : "personal";
+  const choose = (v: string) => {
+    if (need.both) return setPart(v as "business" | "personal");
+    if (v === "business") return setKindOpen(true);
+    setKindOpen(false);
+    if (need.form) onNeedChange?.(PERSONAL_NEED);
+  };
+  const toScheduleC = () => {
+    setKindOpen(false);
+    set("schedule_c", Math.max(1, answers.schedule_c));
+    onNeedChange?.(PERSONAL_NEED);
+  };
   const names = (codes: string[]) => codes.map((c) => stateName(c, meta?.states)).join(", ");
 
   const calculate = async () => {
@@ -123,6 +175,35 @@ export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHref
 
   return (
     <div className="space-y-5">
+      {onNeedChange && (
+        <Section title="¿Qué declaración quiere calcular?">
+          <RadioGroup value={choice} onValueChange={choose} className="gap-3" aria-label="¿Qué declaración quiere calcular?">
+            {[
+              { v: "personal", t: "Mi declaración personal (Form 1040)" },
+              { v: "business", t: "La de mi empresa (Form 1065, 1120-S o 1120)" },
+            ].map((o) => (
+              <label key={o.v} htmlFor={`kind-${o.v}`} className="flex cursor-pointer items-start gap-3 text-sm">
+                <RadioGroupItem id={`kind-${o.v}`} value={o.v} className="mt-0.5" data-testid={`calc-${o.v}`} />
+                <span>{o.t}</span>
+              </label>
+            ))}
+          </RadioGroup>
+          {need.both && (
+            <p className="text-sm text-muted-foreground">Son dos servicios y sus precios se suman. Calcule primero una y después la otra.</p>
+          )}
+          {choice === "business" && (
+            <BusinessKindSelect
+              id="calc-kind"
+              value={need.form}
+              onChange={(f) => onNeedChange({ form: f, both: need.both })}
+              onScheduleC={toScheduleC}
+              scheduleCAction="Calcular mi declaración personal con Schedule C"
+            />
+          )}
+        </Section>
+      )}
+
+      {!picking && (
       <Section title="Tipo de declaración">
         <RadioGroup
           value={answers.return_type}
@@ -132,8 +213,8 @@ export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHref
         >
           {[
             { v: "original", t: `Declaración original de ${taxYear}` },
-            { v: "amend_same", t: "Enmienda (1040-X) de una declaración que hizo este mismo preparador" },
-            { v: "amend_other", t: "Enmienda (1040-X) de una declaración que hizo otro preparador" },
+            { v: "amend_same", t: `Enmienda (${amendForm}) de una declaración que hizo este mismo preparador` },
+            { v: "amend_other", t: `Enmienda (${amendForm}) de una declaración que hizo otro preparador` },
           ].map((o) => (
             <label key={o.v} htmlFor={`rt-${o.v}`} className="flex cursor-pointer items-start gap-3 text-sm">
               <RadioGroupItem id={`rt-${o.v}`} value={o.v} className="mt-0.5" />
@@ -153,8 +234,39 @@ export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHref
           </div>
         )}
       </Section>
+      )}
 
-      {!amend && (
+      {form && !amend && (
+        <>
+          <Section title="La empresa">
+            {k1 && (
+              <Stepper field="owners" label="¿Cuántos dueños tiene la empresa?" hint="Se prepara un Schedule K-1 por cada dueño." value={biz.owners} max={100} onChange={(v) => setB("owners", v)} />
+            )}
+            <Stepper
+              field="biz_forms"
+              label="¿Cuántos formularios adicionales necesita?"
+              hint="Depreciación (4562), inventario (1125-A), pago a oficiales (1125-E), prórroga (7004) y otros. Si no lo sabe, deje 0: el preparador lo confirmará."
+              value={biz.forms}
+              onChange={(v) => setB("forms", v)}
+            />
+            <Stepper field="form_8825" label="¿Cuántos Form 8825 (renta de propiedades de la empresa)?" value={biz.form_8825} onChange={(v) => setB("form_8825", v)} />
+            <YesNo
+              field="asset_sale"
+              label="¿La empresa vendió activos con cálculos complejos? (Schedule D o Form 4797)"
+              checked={biz.asset_sale}
+              onChange={(v) => setB("asset_sale", v)}
+            />
+          </Section>
+          <Section title="Declaraciones estatales de la empresa">
+            <p className="text-sm text-muted-foreground">
+              Marque los estados en los que la empresa necesita declaración. Algunos estados sin impuesto personal, como Florida o Texas, sí se la piden a ciertas empresas: el preparador lo confirmará.
+            </p>
+            <StatePicker id="calc-biz-states" value={stateReturns} onChange={setStateReturns} states={meta?.states} listClassName="max-h-44" />
+          </Section>
+        </>
+      )}
+
+      {!form && !picking && !amend && (
         <>
           <Section title="Su hogar">
             <YesNo
@@ -253,10 +365,10 @@ export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHref
                 ? `Estados en los que vivió o trabajó en ${taxYear}: ${names(states)}. Deje marcados los que necesitan declaración estatal.`
                 : `Marque los estados en los que necesita declaración estatal de ${taxYear}. Si solo necesita la federal, no marque ninguno.`}
             </p>
-            <StatePicker id="calc-states" value={stateReturns} onChange={setStateReturns} states={returnOptions} listClassName="max-h-44" />
+            <StatePicker id="calc-states" value={input.states} onChange={setStateReturns} states={returnOptions} listClassName="max-h-44" />
             <p className="text-sm font-medium text-foreground" data-testid="state-returns">
-              {stateReturns.length
-                ? `Se calcula una declaración estatal por cada estado: ${names(stateReturns)}.`
+              {input.states.length
+                ? `Se calcula una declaración estatal por cada estado: ${names(input.states)}.`
                 : "Sin declaración estatal: solo la federal."}
             </p>
             {noTax.length > 0 && (
@@ -274,14 +386,14 @@ export function TaxCalculator({ states, meta, taxYear, preparerSlug, bookingHref
         </p>
       )}
 
-      <Button type="button" variant="cta" size="lg" className="w-full sm:w-auto" onClick={calculate} disabled={busy} data-testid="calculate">
+      <Button type="button" variant="cta" size="lg" className="w-full sm:w-auto" onClick={calculate} disabled={busy || picking} data-testid="calculate">
         {busy ? <Loader2 className="animate-spin" /> : <Calculator />}
         Calcular precio
       </Button>
 
       {current && (
         <div id="resultado-calculo" className="scroll-mt-24">
-          <QuoteResult quote={current} meta={meta} bookingHref={bookingHrefFor ? bookingHrefFor(current.id) : null} directoryHref={directoryHref} />
+          <QuoteResult quote={current} meta={meta} bookingHref={bookingHrefFor ? bookingHrefFor(current) : null} directoryHref={directoryHref} />
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { getTaxMeta, type CalcInput, type Quote } from "@/config/taxes";
+import { PERSONAL_NEED, getTaxMeta, isBusinessForm, type BusinessInput, type CalcInput, type Quote, type TaxNeed } from "@/config/taxes";
 
 const STATES_KEY = "dcaa.taxes.states";
 const CALC_KEY = "dcaa.taxes.calc";
@@ -81,12 +81,46 @@ export function useChosenStates() {
   return { states, chosen, setStates };
 }
 
-/** Query string to keep the chosen states when linking between pages. */
-export const statesQuery = (states: string[]) => `?states=${states.join(",")}`;
+/** Query string to keep the chosen states and the kind of return when linking between pages (states null = not chosen yet). */
+export function taxQuery(states: string[] | null, need: TaxNeed = PERSONAL_NEED) {
+  const qs: string[] = [];
+  if (states) qs.push(`states=${states.join(",")}`);
+  if (need.form) qs.push(`form=${need.form}`);
+  if (need.form && need.both) qs.push("both=1");
+  return qs.length ? `?${qs.join("&")}` : "";
+}
+
+/**
+ * What the person needs, kept in the address: ?form=1065 (business) and
+ * &both=1 (business and personal). Without `form` it is the personal return.
+ * It stays personal while the members backend does not serve business returns.
+ */
+export function useTaxNeed() {
+  const [params] = useSearchParams();
+  const replaceQuery = useReplaceQuery();
+  const { data: meta } = useTaxMeta();
+  const ready = !!meta?.businessReady;
+  const raw = params.get("form");
+  const form = ready && isBusinessForm(raw) ? raw : "";
+  const both = !!form && params.get("both") === "1";
+  const need = useMemo<TaxNeed>(() => ({ form, both }), [form, both]);
+  const setNeed = useCallback(
+    (n: TaxNeed) =>
+      replaceQuery((p) => {
+        if (n.form) p.set("form", n.form);
+        else p.delete("form");
+        if (n.form && n.both) p.set("both", "1");
+        else p.delete("both");
+      }),
+    [replaceQuery],
+  );
+  return { need, setNeed, ready };
+}
 
 /** Calculator answers and the last quote, kept for the session. */
 export type SavedCalc = {
-  answers: Omit<CalcInput, "states">;
+  answers: Omit<CalcInput, "states" | "business">;
+  business?: Omit<BusinessInput, "form">;
   /** State returns of the calculator and the chosen states they started from. */
   stateReturns: string[];
   basedOn: string;

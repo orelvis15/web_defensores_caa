@@ -7,6 +7,8 @@ import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { OpenServicesNotice } from "@/components/membership/OpenServicesNotice";
+import { useRules2027 } from "@/lib/eastern-time";
 import { bookingUrl, clinicBookingUrl, getLegalText, getPublicClinic, money, waiverUrl, type Clinic } from "@/config/appointments";
 
 const ZONE_NAMES: Record<string, string> = {
@@ -25,6 +27,7 @@ const ZONE_NAMES: Record<string, string> = {
 export default function ClinicPage() {
   const { language } = useLanguage();
   const es = language === "ES";
+  const rules2027 = useRules2027();
   const { data: clinic, isLoading, isError } = useQuery({ queryKey: ["public-clinic"], queryFn: getPublicClinic, staleTime: 5 * 60_000 });
   const [policyOpen, setPolicyOpen] = useState(false);
 
@@ -64,6 +67,7 @@ export default function ClinicPage() {
           ) : (
             <ClinicDetail clinic={clinic} es={es} onPolicy={() => setPolicyOpen(true)} />
           )}
+          {rules2027 && <OpenServicesNotice className="mx-auto mt-8 max-w-3xl" />}
         </div>
       </section>
       <PolicyDialog open={policyOpen} onOpenChange={setPolicyOpen} es={es} />
@@ -89,6 +93,7 @@ function NoClinic({ es }: { es: boolean }) {
 }
 
 function ClinicDetail({ clinic, es, onPolicy }: { clinic: Clinic; es: boolean; onPolicy: () => void }) {
+  const rules2027 = useRules2027();
   const fmtDate = (d: string) =>
     new Date(`${d}T12:00:00Z`).toLocaleDateString(es ? "es-US" : "en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const zone = ZONE_NAMES[clinic.timezone] || clinic.timezone.split("/").pop()?.replace(/_/g, " ");
@@ -175,7 +180,13 @@ function ClinicDetail({ clinic, es, onPolicy }: { clinic: Clinic; es: boolean; o
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-sm">
           <BadgeCheck className="h-4 w-4 text-primary" />
-          {es ? "Los miembros con membresía al día pagan menos." : "Members with a current membership pay less."}{" "}
+          {rules2027
+            ? es
+              ? "Los miembros con membresía activa y al menos 3 meses pagados pagan menos."
+              : "Members with an active membership and at least 3 paid months pay less."
+            : es
+              ? "Los miembros con membresía al día pagan menos."
+              : "Members with a current membership pay less."}{" "}
           <Link to="/membresia" className="font-medium text-primary hover:underline">{es ? "Hazte miembro" : "Become a member"}</Link>
         </p>
       </div>

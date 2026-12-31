@@ -93,6 +93,7 @@ const translations: Record<string, Record<Language, string>> = {
   // Join / Inscription Section
   "join.title": { EN: "Join Defenders of the CAA and Freedom", ES: "Únete a Defensores de la CAA y la Libertad" },
   "join.description": { EN: "Be part of a community committed to defending the rights and freedom of Cubans. Register as a member and contribute your time, knowledge, or support to create real impact.", ES: "Forma parte de una comunidad comprometida con la defensa de los derechos y la libertad de los cubanos. Regístrate como miembro y contribuye con tu tiempo, conocimiento o apoyo para generar un impacto real en nuestra comunidad." },
+  "join.description2027": { EN: "Be part of a community committed to defending the rights and freedom of Cubans. Activate your membership from $5 a month and take part in your chapter and in the Assembly.", ES: "Forma parte de una comunidad comprometida con la defensa de los derechos y la libertad de los cubanos. Activa tu membresía desde $5 al mes y participa en tu capítulo y en la Asamblea." },
   "join.button": { EN: "Create or update your profile", ES: "Crea o actualiza tu perfil" },
 
   // CTA Strip
@@ -189,7 +190,7 @@ const translations: Record<string, Record<Language, string>> = {
   "ourWork.oeam.doesTitle": { EN: "What the OEAM does", ES: "Qué hace el OEAM" },
   "ourWork.oeam.does1": { EN: "Receives complaints from community members", ES: "Recibe quejas de miembros de la comunidad" },
   "ourWork.oeam.does2": { EN: "Verifies credibility and basic evidence", ES: "Verifica credibilidad y evidencia básica" },
-  "ourWork.oeam.does3": { EN: "Opens internal case files with codes (e.g., OEAM-FL-2025-001)", ES: "Abre expedientes internos con códigos (ej., OEAM-FL-2025-001)" },
+  "ourWork.oeam.does3": { EN: "Opens internal case files with codes (e.g., OEAM-FL-{year}-001)", ES: "Abre expedientes internos con códigos (ej., OEAM-FL-{year}-001)" },
   "ourWork.oeam.does4": { EN: "Detects patterns when multiple complaints target the same professional", ES: "Detecta patrones cuando múltiples quejas apuntan al mismo profesional" },
   "ourWork.oeam.does5": { EN: "Helps affected parties submit formal institutional complaints to the authority", ES: "Ayuda a los afectados a presentar quejas institucionales formales a la autoridad" },
   "ourWork.oeam.does6": { EN: "Issues public alerts and educational campaigns", ES: "Emite alertas públicas y campañas educativas" },
@@ -257,7 +258,9 @@ const translations: Record<string, Record<Language, string>> = {
   "getInvolved.member.benefit3": { EN: "Access to member-only resources and updates", ES: "Acceso a recursos y actualizaciones exclusivas para miembros" },
   "getInvolved.member.benefit4": { EN: "Opportunity to serve on the Board of Directors", ES: "Oportunidad de servir en la Junta Directiva" },
   "getInvolved.member.benefit5": { EN: "Connect with other community members nationwide", ES: "Conectar con otros miembros de la comunidad en todo el país" },
+  "getInvolved.member.benefit6": { EN: "After 3 paid months, a discount on legal service fees: 5% with Membership and 10% with Membership Plus", ES: "A partir de los 3 meses pagados, descuento en los honorarios de los servicios legales: 5 % con la Membresía y 10 % con la Membresía Plus" },
   "getInvolved.form.title": { EN: "Apply to become a member", ES: "Solicita hacerte miembro" },
+  "getInvolved.form.desc2027": { EN: "Membership costs $5 a month, or $10 or more with Membership Plus. It becomes active once your payment is confirmed.", ES: "La membresía cuesta $5 al mes, o $10 o más con la Membresía Plus. Se activa al confirmarse el pago." },
   "getInvolved.form.name": { EN: "Full name", ES: "Nombre completo" },
   "getInvolved.form.email": { EN: "Email", ES: "Correo electrónico" },
   "getInvolved.form.city": { EN: "City", ES: "Ciudad" },
@@ -320,6 +323,9 @@ const translations: Record<string, Record<Language, string>> = {
   "resources.faq.a6": { EN: "No, Defenders of the CAA and Freedom, Inc. does not provide legal advice or representation. We offer educational information, community support, and resources. For legal advice about your specific situation, please consult a licensed immigration attorney.", ES: "No, Defensores de la CAA y la Libertad, Inc. no proporciona asesoramiento legal ni representación. Ofrecemos información educativa, apoyo comunitario y recursos. Para asesoramiento legal sobre tu situación específica, consulta a un abogado de inmigración licenciado." },
   "resources.faq.q7": { EN: "How can I become a member or volunteer?", ES: "¿Cómo puedo hacerme miembro o voluntario?" },
   "resources.faq.a7": { EN: "You can apply to become a member or volunteer through our Get Involved page. We welcome adults who share our mission and want to contribute to protecting the Cuban community.", ES: "Puedes solicitar hacerte miembro o voluntario a través de nuestra página Participa. Damos la bienvenida a adultos que comparten nuestra misión y quieren contribuir a proteger a la comunidad cubana." },
+  "resources.faq.a7_2027": { EN: "To become a member, choose your monthly fee on our Membership page: Membership for $5 a month or Membership Plus for $10 or more. Your membership becomes active once the payment is confirmed. To volunteer, visit our Get Involved page.", ES: "Para hacerte miembro, elige tu cuota mensual en nuestra página de Membresía: Membresía, de $5 al mes, o Membresía Plus, de $10 o más. Se activa al confirmarse el pago. Para ser voluntario, visita nuestra página Participa." },
+  "resources.faq.q9": { EN: "Do I need to be a member to receive services?", ES: "¿Necesito ser miembro para recibir servicios?" },
+  "resources.faq.a9": { EN: "No. Our services are open to everyone, members or not, and anyone can request a fee waiver or a reduced price.", ES: "No. Nuestros servicios están abiertos a todas las personas, sean miembros o no, y cualquiera puede pedir una exoneración o una reducción del precio." },
   "resources.faq.q8": { EN: "What is Cuba's designation as a State Sponsor of Terrorism?", ES: "¿Qué es la designación de Cuba como Estado Patrocinador del Terrorismo?" },
   "resources.faq.a8": { EN: "Cuba is currently designated by the United States as a State Sponsor of Terrorism. This designation reflects concerns about human rights and security. Many Cubans are fleeing repression, which is why the CAA remains an important humanitarian pathway.", ES: "Cuba está actualmente designada por Estados Unidos como Estado Patrocinador del Terrorismo. Esta designación refleja preocupaciones sobre derechos humanos y seguridad. Muchos cubanos huyen de la represión, por lo que la CAA sigue siendo una vía humanitaria importante." },
   "resources.moreQuestions": { EN: "Have more questions?", ES: "¿Tienes más preguntas?" },

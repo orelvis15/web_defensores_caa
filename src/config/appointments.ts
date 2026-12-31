@@ -1,4 +1,5 @@
 import { MEMBERS_URL, membersApi } from "@/config/members";
+import { rules2027Active } from "@/lib/eastern-time";
 
 // Citas y Clínica Migratoria Virtual: the members backend serves the public
 // options (is a clinic day published?), the published clinic day with its
@@ -55,6 +56,9 @@ const list = (v: unknown): Raw[] => {
   const o = obj(v);
   return Array.isArray(o.items) ? (o.items as unknown[]).map(obj) : [];
 };
+
+/** Initial legal consultation when the API does not send its price: $75 from 2027, $50 before. */
+const defaultConsultCents = () => (rules2027Active() ? 7500 : 5000);
 
 const TIER_LABELS: Record<string, string> = { standard: "Membresía", plus: "Membresía Plus" };
 const DEFAULT_TIERS: Tier[] = [
@@ -113,7 +117,7 @@ export async function getPublicClinic(): Promise<Clinic | null> {
   const tiers = tiersOf(r.tiers ?? r.member_tiers ?? day.tiers);
   const catalog = obj(r.catalog);
   const appt = obj(r.appointment ?? catalog.appointment);
-  const apptCents = num(appt.price_cents, r.appointment_cents) ?? 5000;
+  const apptCents = num(appt.price_cents, r.appointment_cents) ?? defaultConsultCents();
   const lines = list(r.lines ?? catalog.lines ?? r.services);
   return {
     slug: str(day.slug),

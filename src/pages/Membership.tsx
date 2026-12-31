@@ -4,19 +4,49 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { membershipUrl } from "@/config/members";
+import { OpenServicesNotice } from "@/components/membership/OpenServicesNotice";
+import { useRules2027 } from "@/lib/eastern-time";
 import { ArrowRight, CheckCircle2, FileBadge, HeartHandshake, Lock, Users, Star } from "lucide-react";
 
 const PRESETS = [5, 10, 20, 50];
+const PLUS_FROM = 10;
 
 export default function Membership() {
   const { language } = useLanguage();
   const es = language === "ES";
+  const rules2027 = useRules2027();
   const [amount, setAmount] = useState(5);
   const [custom, setCustom] = useState("");
   const value = custom ? Number(custom) : amount;
   const valid = Number.isInteger(value) && value >= 5 && value <= 1000;
 
-  const benefits = es
+  const benefits2027 = es
+    ? [
+        "Tienes voz y voto en la Asamblea.",
+        "Participas en tu capítulo.",
+        "A partir de los 3 meses pagados, tienes un descuento en los honorarios de los servicios legales: 5 % con la Membresía y 10 % con la Membresía Plus. No se aplica a las tasas del gobierno ni se suma a otras rebajas: se usa la que más te favorece.",
+        "Recibes recibos mensuales y puedes cambiar el monto o cancelar cuando quieras.",
+      ]
+    : [
+        "You have a voice and a vote in the Assembly.",
+        "You take part in your chapter.",
+        "After 3 paid months, you get a discount on legal service fees: 5% with Membership and 10% with Membership Plus. It does not apply to government fees and is not combined with other reductions: the one that favors you most is used.",
+        "You get monthly receipts and can change the amount or cancel anytime.",
+      ];
+
+  const steps = es
+    ? [
+        { title: "Entra con tu cuenta", text: "Abre miembro.defensorescaa.org/membresia. Si ya tienes cuenta, usa el mismo correo." },
+        { title: "Elige tu cuota", text: "Membresía, de $5 al mes, o Membresía Plus, de $10 o más." },
+        { title: "Paga de forma segura", text: "El pago se hace con Stripe. Tu membresía se activa al confirmarse el pago." },
+      ]
+    : [
+        { title: "Go in with your account", text: "Open miembro.defensorescaa.org/membresia. If you already have an account, use the same e-mail." },
+        { title: "Choose your fee", text: "Membership for $5 a month, or Membership Plus for $10 or more." },
+        { title: "Pay securely", text: "Payment is made with Stripe. Your membership becomes active once the payment is confirmed." },
+      ];
+
+  const benefits = rules2027 ? benefits2027 : es
     ? [
         "Sostienes la ayuda a presos políticos cubanos y a sus familias.",
         "Apoyas la orientación migratoria y la ayuda humanitaria a nuestra comunidad.",
@@ -52,13 +82,17 @@ export default function Membership() {
         <div className="container-wide grid max-w-5xl gap-8 md:grid-cols-2">
           <div className="space-y-4">
             <div className="rounded-xl border bg-card p-6 shadow-sm">
-              <div className="flex items-center gap-2"><HeartHandshake className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{es ? "Membresía Estándar" : "Standard Membership"}</h2></div>
+              <div className="flex items-center gap-2"><HeartHandshake className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{rules2027 ? (es ? "Membresía" : "Membership") : es ? "Membresía Estándar" : "Standard Membership"}</h2></div>
               <p className="mt-1 text-3xl font-bold">$5<span className="text-base font-normal text-muted-foreground">/{es ? "mes" : "month"}</span></p>
               <p className="mt-2 text-sm text-muted-foreground">{es ? "La cuota mínima aprobada por la Junta Directiva." : "The minimum fee approved by the Board of Directors."}</p>
             </div>
             <div className="rounded-xl border bg-card p-6 shadow-sm">
               <div className="flex items-center gap-2"><Star className="h-5 w-5 text-amber-500" /><h2 className="text-lg font-semibold">{es ? "Membresía Plus" : "Plus Membership"}</h2></div>
-              <p className="mt-1 text-3xl font-bold">+$5<span className="text-base font-normal text-muted-foreground">/{es ? "mes" : "month"}</span></p>
+              <p className="mt-1 text-3xl font-bold">{rules2027 ? (
+                  <>$10 <span className="text-base font-normal text-muted-foreground">{es ? "o más al mes" : "or more a month"}</span></>
+                ) : (
+                  <>+$5<span className="text-base font-normal text-muted-foreground">/{es ? "mes" : "month"}</span></>
+                )}</p>
               <p className="mt-2 text-sm text-muted-foreground">{es ? "Eliges un monto mayor para multiplicar el impacto." : "Choose a larger amount to multiply the impact."}</p>
             </div>
             <ul className="space-y-2 pt-2">
@@ -79,7 +113,7 @@ export default function Membership() {
                   className={`rounded-lg border px-3 py-3 text-center transition-colors ${!custom && amount === p ? "border-primary bg-primary/10 text-primary ring-1 ring-primary" : "hover:bg-muted"}`}
                 >
                   <span className="block text-xl font-semibold">${p}</span>
-                  <span className="block text-xs text-muted-foreground">{p === 5 ? (es ? "Estándar" : "Standard") : "Plus"}</span>
+                  <span className="block text-xs text-muted-foreground">{p >= PLUS_FROM ? "Plus" : rules2027 ? (es ? "Membresía" : "Membership") : es ? "Estándar" : "Standard"}</span>
                 </button>
               ))}
             </div>
@@ -112,6 +146,37 @@ export default function Membership() {
           </div>
         </div>
       </section>
+
+      {rules2027 && (
+        <section className="pb-14">
+          <div className="container-wide max-w-5xl space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground">{es ? "Cómo activar o reactivar tu membresía" : "How to activate or reactivate your membership"}</h2>
+              <ol className="mt-4 grid gap-4 md:grid-cols-3">
+                {steps.map((s, i) => (
+                  <li key={s.title} className="rounded-xl border bg-card p-5 shadow-sm">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{i + 1}</span>
+                    <h3 className="mt-3 font-semibold">{s.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{s.text}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-sm text-muted-foreground">
+                {es
+                  ? "Si tu membresía terminó, la reactivas con los mismos pasos: conservas tu cuenta, tu historial y tu capítulo, sin inscribirte de nuevo. Nunca te cobramos sin que tú la actives."
+                  : "If your membership ended, you reactivate it with the same steps: you keep your account, your history and your chapter, without signing up again. We never charge you unless you activate it."}
+              </p>
+              <Button asChild className="mt-4">
+                <a href={membershipUrl()}>
+                  {es ? "Activar mi membresía" : "Activate my membership"}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </a>
+              </Button>
+            </div>
+            <OpenServicesNotice />
+          </div>
+        </section>
+      )}
 
       <section className="pb-14">
         <div className="container-wide max-w-5xl">

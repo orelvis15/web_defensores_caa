@@ -11,6 +11,7 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useRules2027 } from "@/lib/eastern-time";
 import { MembersApiError } from "@/config/members";
 import {
   attendEvent, eventMapsUrl, eventWhen, followEvent, getCommunityEvent, googleCalendarUrl, icsUrl, type CommunityEvent as Ev,
@@ -277,6 +278,7 @@ const FIELD_ERRORS: Record<string, [string, string]> = {
 // "Asistiré": attendance-only registration (Cambio 6). It never makes the
 // person a member; non-members are offered the membership application.
 function AttendForm({ ev, es }: { ev: Ev; es: boolean }) {
+  const rules2027 = useRules2027();
   const [form, setForm] = useState(EMPTY);
   const [services, setServices] = useState<Record<string, boolean>>({});
   const [auths, setAuths] = useState<Record<string, boolean>>({});
@@ -340,11 +342,17 @@ function AttendForm({ ev, es }: { ev: Ev; es: boolean }) {
         <div className="mt-5 rounded-xl bg-muted p-4 text-left text-sm">
           <p className="flex items-center gap-2 font-semibold text-foreground"><HeartHandshake className="h-4 w-4 text-primary" />{es ? "¿Quieres ser miembro?" : "Want to become a member?"}</p>
           <p className="mt-1 text-muted-foreground">
-            {es
+            {rules2027
+              ? es
+                ? "Inscribirte a un evento no te hace miembro. Si deseas unirte, activa tu membresía desde $5 al mes; empieza al confirmarse el pago."
+                : "Registering for an event does not make you a member. To join, activate your membership from $5 a month; it starts once the payment is confirmed."
+              : es
               ? "Inscribirte a un evento no te hace miembro. Si deseas unirte, llena la solicitud de membresía; sigue el proceso normal de admisión."
               : "Registering for an event does not make you a member. To join, fill in the membership application; it follows the regular admission process."}
           </p>
-          {done.membership_url && (
+          {rules2027 ? (
+            <Button asChild size="sm" className="mt-3"><Link to="/membresia">{es ? "Ver la membresía" : "See membership"}</Link></Button>
+          ) : done.membership_url && (
             <Button asChild size="sm" className="mt-3"><a href={done.membership_url}>{es ? "Solicitar membresía" : "Apply for membership"}</a></Button>
           )}
         </div>

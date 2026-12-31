@@ -25,9 +25,11 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { inscriptionUrl } from "@/config/members";
+import { useRules2027 } from "@/lib/eastern-time";
 
 export default function GetInvolved() {
   const { t, language } = useLanguage();
+  const rules2027 = useRules2027();
   const volunteerRoles = [
     { icon: Globe, title: t("getInvolved.volunteer.ambassador"), description: t("getInvolved.volunteer.ambassadorDesc") },
     { icon: Languages, title: t("getInvolved.volunteer.translator"), description: t("getInvolved.volunteer.translatorDesc") },
@@ -42,6 +44,7 @@ export default function GetInvolved() {
     t("getInvolved.member.benefit3"),
     t("getInvolved.member.benefit4"),
     t("getInvolved.member.benefit5"),
+    ...(rules2027 ? [t("getInvolved.member.benefit6")] : []),
   ];
 
   return (
@@ -93,15 +96,22 @@ export default function GetInvolved() {
               </div>
               <h3 className="heading-3 text-foreground mb-3">{t("getInvolved.form.title")}</h3>
               <p className="text-muted-foreground mb-6">
-                {language === "ES"
+                {rules2027 ? t("getInvolved.form.desc2027") : language === "ES"
                   ? "La inscripción se hace en el portal de miembros. Toma un par de minutos y te contactaremos pronto."
                   : "Sign-up happens in our members portal. It takes a couple of minutes and we will get back to you soon."}
               </p>
               <Button asChild variant="cta" size="lg" className="mx-auto">
-                <a href={inscriptionUrl}>
-                  {language === "ES" ? "Inscribirme" : "Sign up"}
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </a>
+                {rules2027 ? (
+                  <Link to="/membresia">
+                    {language === "ES" ? "Activar mi membresía" : "Activate my membership"}
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Link>
+                ) : (
+                  <a href={inscriptionUrl}>
+                    {language === "ES" ? "Inscribirme" : "Sign up"}
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </a>
+                )}
               </Button>
             </div>
           </div>

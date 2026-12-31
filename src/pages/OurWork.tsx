@@ -15,6 +15,7 @@ import {
   Download,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { easternYear } from "@/lib/eastern-time";
 
 export default function OurWork() {
   const { t } = useLanguage();
@@ -93,7 +94,7 @@ export default function OurWork() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-success mt-2" />
-                    {t("ourWork.oeam.does3")}
+                    {t("ourWork.oeam.does3").replace("{year}", String(easternYear()))}
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-success mt-2" />

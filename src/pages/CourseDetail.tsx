@@ -7,6 +7,7 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useRules2027 } from "@/lib/eastern-time";
 import { MembersApiError, inscriptionUrl } from "@/config/members";
 import { getCourse, quoteCourse, startEnrollment, money, fmtPeriod, fmtDay, fmtHours, type Pricing } from "@/config/courses";
 
@@ -17,6 +18,7 @@ export default function CourseDetail() {
   const [params] = useSearchParams();
   const { language } = useLanguage();
   const es = language === "ES";
+  const rules2027 = useRules2027();
   const { data: c, isLoading, isError } = useQuery({ queryKey: ["public-course", slug], queryFn: () => getCourse(slug) });
   const [form, setForm] = useState({ name: "", email: "", phone: "", coupon: "", website: "" });
   const [accept, setAccept] = useState(false);
@@ -141,7 +143,7 @@ export default function CourseDetail() {
                 {es
                   ? `Miembros activos con su membresía al día: ${c.member_discount_percent}% de descuento automático al inscribirse con su correo${c.allow_discount_stack ? "" : " (no se combina con cupones ni becas; se aplica el precio más bajo)"}.`
                   : `Active members with a current membership: ${c.member_discount_percent}% off automatically when enrolling with their e-mail${c.allow_discount_stack ? "" : " (not combined with coupons or scholarships; the lowest price applies)"}.`}
-                {" "}<a href={inscriptionUrl} className="text-primary hover:underline">{es ? "Hazte miembro" : "Become a member"}</a>
+                {" "}<a href={rules2027 ? "/membresia" : inscriptionUrl} className="text-primary hover:underline">{es ? "Hazte miembro" : "Become a member"}</a>
               </p>
             )}
             {!c.enroll_open ? (

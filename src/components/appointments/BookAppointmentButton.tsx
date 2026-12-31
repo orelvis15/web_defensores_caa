@@ -5,7 +5,8 @@ import { Briefcase, CalendarCheck, ChevronRight, HandHeart, Scale, Stethoscope }
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { bookingUrl, getBookingOptions, type BookingKind } from "@/config/appointments";
+import { bookingUrl, getBookingOptions, waiverUrl, type BookingKind } from "@/config/appointments";
+import { useRules2027 } from "@/lib/eastern-time";
 import { cn } from "@/lib/utils";
 
 /** Public options (shared cache): whether a clinic day is published. */
@@ -23,6 +24,7 @@ type Props = Omit<ButtonProps, "onClick"> & { label?: string; onOpen?: () => voi
 export function BookAppointmentButton({ label, className, onOpen, ...buttonProps }: Props) {
   const { language } = useLanguage();
   const es = language === "ES";
+  const rules2027 = useRules2027();
   const [open, setOpen] = useState(false);
   const { data } = useBookingOptions();
 
@@ -111,6 +113,18 @@ export function BookAppointmentButton({ label, className, onOpen, ...buttonProps
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {es ? "Reservar una cita no le hace miembro de la organización." : "Booking an appointment does not make you a member of the organization."}
+            {rules2027 && (
+              <>
+                {" "}
+                {es
+                  ? "No hace falta ser miembro para recibir servicios, y cualquier persona puede"
+                  : "You do not need to be a member to receive services, and anyone can"}{" "}
+                <a href={waiverUrl} className="font-medium text-primary hover:underline">
+                  {es ? "pedir una exoneración o reducción" : "request a fee waiver or reduction"}
+                </a>
+                .
+              </>
+            )}
           </p>
         </DialogContent>
       </Dialog>

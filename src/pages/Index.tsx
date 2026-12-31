@@ -18,11 +18,13 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MEMBERS_URL } from "@/config/members";
+import { useRules2027 } from "@/lib/eastern-time";
 import { BookAppointmentButton } from "@/components/appointments/BookAppointmentButton";
 
 export default function Index() {
   const { t, language } = useLanguage();
   const isSpanish = language === "ES";
+  const rules2027 = useRules2027();
 
   return (
     <Layout>
@@ -118,7 +120,7 @@ export default function Index() {
                 {t("join.title")}
               </h2>
               <p className="text-muted-foreground text-sm max-w-xl">
-                {t("join.description")}
+                {t(rules2027 ? "join.description2027" : "join.description")}
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-2 sm:items-end">

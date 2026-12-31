@@ -17,9 +17,11 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useRules2027 } from "@/lib/eastern-time";
 
 export default function Resources() {
   const { t } = useLanguage();
+  const rules2027 = useRules2027();
 
   const resources = [
     {
@@ -52,7 +54,8 @@ export default function Resources() {
     { question: t("resources.faq.q4"), answer: t("resources.faq.a4") },
     { question: t("resources.faq.q5"), answer: t("resources.faq.a5") },
     { question: t("resources.faq.q6"), answer: t("resources.faq.a6") },
-    { question: t("resources.faq.q7"), answer: t("resources.faq.a7") },
+    { question: t("resources.faq.q7"), answer: t(rules2027 ? "resources.faq.a7_2027" : "resources.faq.a7") },
+    ...(rules2027 ? [{ question: t("resources.faq.q9"), answer: t("resources.faq.a9") }] : []),
     { question: t("resources.faq.q8"), answer: t("resources.faq.a8") },
   ];
 

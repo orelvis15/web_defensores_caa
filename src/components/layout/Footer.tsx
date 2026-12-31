@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { aidRequestUrl } from "@/config/members";
+import { easternYear } from "@/lib/eastern-time";
 
 export function Footer() {
   const { t } = useLanguage();
@@ -82,7 +83,7 @@ export function Footer() {
 
         <div className="border-t border-primary-foreground/20 mt-10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-sm opacity-60">
-            © {new Date().getFullYear()} {t("footer.brand")} {t("footer.brandSub")} {t("footer.allRights")}
+            © {easternYear()} {t("footer.brand")} {t("footer.brandSub")} {t("footer.allRights")}
           </p>
           <div className="flex flex-wrap justify-center gap-6 text-sm opacity-60">
             <Link to="/membresia" className="hover:opacity-100 transition-opacity">Membresía</Link>

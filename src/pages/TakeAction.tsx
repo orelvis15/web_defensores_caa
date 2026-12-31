@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { DonationWizard } from "@/components/donation/DonationWizard";
 import { ArrowLeft, Shield, Lock } from "lucide-react";
+import { easternYear } from "@/lib/eastern-time";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function TakeAction() {
@@ -64,7 +65,7 @@ export default function TakeAction() {
       <footer className="border-t py-6">
         <div className="container-wide text-center text-sm text-muted-foreground">
           <p>
-            © {new Date().getFullYear()} {t("footer.brand")} {t("footer.brandSub")}{" "}
+            © {easternYear()} {t("footer.brand")} {t("footer.brandSub")}{" "}
             {t("takeAction.footer")}
           </p>
         </div>

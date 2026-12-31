@@ -1,4 +1,5 @@
 import { MEMBERS_URL, membersApi, membersPost } from "@/config/members";
+import { easternMonth, easternYear } from "@/lib/eastern-time";
 
 // Asistencia tributaria (Programa de Profesionales Asociados): the members
 // backend serves the public directory of tax preparers, the price
@@ -266,7 +267,7 @@ export const modalityLabel = (key: string) => MODALITY_LABELS[key] || key;
  * for the current year (Dec 2026 → tax year 2026, season 2027).
  */
 export function defaultTaxYear(now = new Date()) {
-  return now.getMonth() >= 9 ? now.getFullYear() : now.getFullYear() - 1;
+  return easternMonth(now) >= 10 ? easternYear(now) : easternYear(now) - 1;
 }
 
 // ---------------------------------------------------------------- money
